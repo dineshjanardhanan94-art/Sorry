@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>for you</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Quicksand:wght@400;500;600;700&display=swap');
+
+  :root{
+    --cream:#FBF1E8;
+    --blush:#E9C2C4;
+    --rose:#C97B84;
+    --plum:#4A3540;
+    --gold:#D8A857;
+    --mist:#F3E4DE;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  html,body{
+    height:100%;
+    background: radial-gradient(circle at 50% 20%, var(--mist), var(--cream) 70%);
+    font-family:'Quicksand', sans-serif;
+    color:var(--plum);
+    overflow-x:hidden;
+  }
+
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:24px;
+    position:relative;
+  }
+
+  /* ambient floating hearts */
+  .ambient{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    overflow:hidden;
+    z-index:0;
+  }
+  .ambient span{
+    position:absolute;
+    bottom:-10%;
+    font-size:14px;
+    color:var(--blush);
+    opacity:0.5;
+    animation: drift linear infinite;
+  }
+  @keyframes drift{
+    0%{ transform:translateY(0) rotate(0deg); opacity:0;}
+    10%{opacity:0.6;}
+    90%{opacity:0.4;}
+    100%{ transform:translateY(-110vh) rotate(25deg); opacity:0;}
+  }
+
+  .stage{
+    position:relative;
+    width:100%;
+    max-width:420px;
+    z-index:1;
+  }
+
+  /* ---------- ENVELOPE ---------- */
+  #envelopeScreen{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:22px;
+    text-align:center;
+  }
+
+  .envelope{
+    width:260px;
+    height:170px;
+    position:relative;
+    cursor:pointer;
+    filter: drop-shadow(0 18px 30px rgba(74,53,64,0.18));
+  }
+
+  .envelope-body{
+    position:absolute;
+    inset:0;
+    background: linear-gradient(180deg, #fff 0%, var(--cream) 100%);
+    border-radius:10px;
+    border:1px solid #EAD7CE;
+  }
+
+  .envelope-flap{
+    position:absolute;
+    top:0; left:0; right:0;
+    height:0;
+    border-left:130px solid transparent;
+    border-right:130px solid transparent;
+    border-top:95px solid var(--blush);
+    transform-origin:top;
+    transition: transform 0.7s cubic-bezier(.6,-0.1,.3,1.4);
+    z-index:3;
+    filter: drop-shadow(0 2px 3px rgba(74,53,64,0.08));
+  }
+
+  .envelope.open .envelope-flap{
+    transform: rotateX(180deg);
+  }
+
+  .envelope-shadow-fold{
+    position:absolute;
+    top:0; left:0; right:0;
+    height:88px;
+    border-left:130px solid transparent;
+    border-right:130px solid transparent;
+    border-top:0;
+    border-bottom:82px solid var(--mist);
+    opacity:0;
+    z-index:1;
+  }
+
+  .envelope-body::before{
+    content:'';
+    position:absolute;
+    left:0; right:0; bottom:0;
+    height:0;
+    border-left:130px solid transparent;
+    border-right:130px solid transparent;
+    border-bottom:70px solid rgba(201,123,132,0.18);
+    z-index:2;
+  }
+
+  .heart-seal{
+    position:absolute;
+    top:82px;
+    left:50%;
+    transform:translate(-50%,-50%);
+    width:34px;
+    height:34px;
+    z-index:4;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .envelope.open .heart-seal{
+    opacity:0;
+    transform:translate(-50%,-50%) scale(0.4);
+  }
+
+  .letter-peek{
+    position:absolute;
+    left:8px; right:8px;
+    top:12px;
+    height:120px;
+    background:#fff;
+    border-radius:6px;
+    z-index:0;
+    transform: translateY(30px);
+    opacity:0;
+    transition: transform 0.6s ease 0.15s, opacity 0.5s ease 0.15s;
+  }
+  .envelope.open .letter-peek{
+    transform: translateY(-16px);
+    opacity:1;
+  }
+
+  .envelope-label{
+    font-family:'Cormorant Garamond', serif;
+    font-style:italic;
+    font-size:15px;
+    color:var(--rose);
+    letter-spacing:0.5px;
+  }
+
+  .tap-hint{
+    font-size:12px;
+    color:#B79A8E;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+  }
+
+  /* ---------- LETTER SCREEN ---------- */
+  #letterScreen{
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    gap:26px;
+    text-align:center;
+  }
+
+  .letter-card{
+    background:#fff;
+    border-radius:14px;
+    padding:40px 32px 34px;
+    box-shadow:0 20px 45px rgba(74,53,64,0.14);
+    position:relative;
+    opacity:0;
+    transform:translateY(18px);
+    animation: riseIn 0.8s ease forwards;
+    border:1px solid #F1E2DA;
+  }
+  @keyframes riseIn{
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  .letter-card::before{
+    content:'♡';
+    display:block;
+    color:var(--blush);
+    font-size:22px;
+    margin-bottom:14px;
+  }
+
+  .letter-text{
+    font-family:'Cormorant Garamond', serif;
+    font-size:22px;
+    line-height:1.7;
+    color:var(--plum);
+    font-weight:500;
+  }
+
+  .letter-text .accent{
+    color:var(--rose);
+    font-style:italic;
+  }
+
+  .next-btn{
+    margin-top:10px;
+    background:var(--rose);
+    color:#fff;
+    border:none;
+    padding:13px 30px;
+    border-radius:999px;
+    font-family:'Quicksand',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    letter-spacing:0.5px;
+    cursor:pointer;
+    box-shadow:0 10px 20px rgba(201,123,132,0.35);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    opacity:0;
+    animation: fadeUp 0.6s ease 1.6s forwards;
+  }
+  .next-btn:hover{ transform:translateY(-2px); box-shadow:0 14px 26px rgba(201,123,132,0.45);}
+  @keyframes fadeUp{
+    from{opacity:0; transform:translateY(10px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  /* ---------- FINAL SCREEN ---------- */
+  #finalScreen{
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+    text-align:center;
+  }
+
+  .drawing-wrap{
+    width:230px;
+    opacity:0;
+    transform:scale(0.85);
+    animation: popIn 0.7s cubic-bezier(.34,1.56,.64,1) 0.2s forwards;
+  }
+  @keyframes popIn{
+    to{opacity:1; transform:scale(1);}
+  }
+
+  .sorry-word{
+    font-family:'Cormorant Garamond', serif;
+    font-style:italic;
+    font-size:30px;
+    color:var(--rose);
+    opacity:0;
+    animation: fadeUp 0.6s ease 0.9s forwards;
+  }
+
+  .final-sub{
+    font-size:14px;
+    color:#8A7168;
+    max-width:280px;
+    opacity:0;
+    animation: fadeUp 0.6s ease 1.15s forwards;
+  }
+
+  .confetti-heart{
+    position:absolute;
+    font-size:16px;
+    opacity:0;
+    animation: pop-float 1.8s ease-out forwards;
+  }
+  @keyframes pop-float{
+    0%{ opacity:0; transform:translate(0,0) scale(0.3) rotate(0deg);}
+    15%{opacity:1;}
+    100%{ opacity:0; transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot));}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient" id="ambient"></div>
+
+<div class="stage">
+
+  <!-- Screen 1: Envelope -->
+  <div id="envelopeScreen">
+    <div class="envelope" id="envelope">
+      <div class="letter-peek"></div>
+      <div class="envelope-body"></div>
+      <div class="envelope-flap"></div>
+      <svg class="heart-seal" viewBox="0 0 32 32">
+        <path d="M16 27 C16 27 3 18.5 3 10.5 C3 5.8 6.8 3 10.3 3 C13 3 15 4.6 16 6.7 C17 4.6 19 3 21.7 3 C25.2 3 29 5.8 29 10.5 C29 18.5 16 27 16 27 Z" fill="#C97B84"/>
+      </svg>
+    </div>
+    <div class="envelope-label">a little something for you</div>
+    <div class="tap-hint">tap the envelope</div>
+  </div>
+
+  <!-- Screen 2: Letter -->
+  <div id="letterScreen">
+    <div class="letter-card">
+      <p class="letter-text">
+        I'm sorry I forgot about <span class="accent">the house</span> — about the story of how you sold it to clear those debts. That was a real part of your life, and it deserved to stay with me. I don't want to be someone who lets pieces of your history slip away. I'm listening now, and I want to remember, this time and always.
+      </p>
+    </div>
+    <button class="next-btn" id="nextBtn">for you ↓</button>
+  </div>
+
+  <!-- Screen 3: Final cute drawing -->
+  <div id="finalScreen" style="position:relative;">
+    <div class="drawing-wrap">
+      <svg viewBox="0 0 240 240" width="100%">
+        <!-- ground shadow -->
+        <ellipse cx="120" cy="205" rx="55" ry="8" fill="#EAD7CE" opacity="0.6"/>
+
+        <!-- bear body -->
+        <ellipse cx="120" cy="150" rx="52" ry="46" fill="#E7B98C"/>
+        <!-- ears -->
+        <circle cx="82" cy="95" r="18" fill="#E7B98C"/>
+        <circle cx="158" cy="95" r="18" fill="#E7B98C"/>
+        <circle cx="82" cy="95" r="9" fill="#D89A68"/>
+        <circle cx="158" cy="95" r="9" fill="#D89A68"/>
+        <!-- head -->
+        <circle cx="120" cy="120" r="46" fill="#F0CFA2"/>
+        <!-- muzzle -->
+        <ellipse cx="120" cy="132" rx="20" ry="15" fill="#FBEBD6"/>
+        <!-- nose -->
+        <ellipse cx="120" cy="126" rx="6" ry="4.5" fill="#6B4A3D"/>
+        <!-- mouth -->
+        <path d="M120 130 Q120 138 112 138" stroke="#6B4A3D" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M120 130 Q120 138 128 138" stroke="#6B4A3D" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <!-- closed happy eyes -->
+        <path d="M98 112 Q103 106 108 112" stroke="#4A3540" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M132 112 Q137 106 142 112" stroke="#4A3540" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <!-- blush -->
+        <ellipse cx="96" cy="126" rx="7" ry="4" fill="#E9989E" opacity="0.55"/>
+        <ellipse cx="144" cy="126" rx="7" ry="4" fill="#E9989E" opacity="0.55"/>
+
+        <!-- arms hugging a heart -->
+        <path d="M78 158 Q60 150 66 175 Q72 192 100 186" fill="#E7B98C"/>
+        <path d="M162 158 Q180 150 174 175 Q168 192 140 186" fill="#E7B98C"/>
+
+        <!-- heart held -->
+        <path d="M120 168 C120 168 104 158 104 147 C104 140 109 136 114 136 C117 136 119.5 137.6 120 140 C120.5 137.6 123 136 126 136 C131 136 136 140 136 147 C136 158 120 168 120 168 Z" fill="#C97B84"/>
+
+        <!-- sorry banner -->
+        <rect x="60" y="196" width="120" height="26" rx="13" fill="#C97B84"/>
+        <text x="120" y="214" text-anchor="middle" font-family="Cormorant Garamond, serif" font-style="italic" font-size="16" fill="#fff">sorry, love</text>
+      </svg>
+    </div>
+    <div class="sorry-word">always yours</div>
+    <div class="final-sub">thank you for hearing me. I'll remember this one, always.</div>
+  </div>
+
+</div>
+
+<script>
+  // ambient floating hearts
+  const ambient = document.getElementById('ambient');
+  const symbols = ['♡','❀','✿'];
+  for(let i=0;i<14;i++){
+    const s = document.createElement('span');
+    s.textContent = symbols[Math.floor(Math.random()*symbols.length)];
+    s.style.left = Math.random()*100+'%';
+    s.style.fontSize = (10+Math.random()*14)+'px';
+    s.style.animationDuration = (10+Math.random()*10)+'s';
+    s.style.animationDelay = (Math.random()*10)+'s';
+    ambient.appendChild(s);
+  }
+
+  const envelope = document.getElementById('envelope');
+  const envelopeScreen = document.getElementById('envelopeScreen');
+  const letterScreen = document.getElementById('letterScreen');
+  const finalScreen = document.getElementById('finalScreen');
+  const nextBtn = document.getElementById('nextBtn');
+
+  envelope.addEventListener('click', () => {
+    if(envelope.classList.contains('open')) return;
+    envelope.classList.add('open');
+    setTimeout(() => {
+      envelopeScreen.style.display = 'none';
+      letterScreen.style.display = 'flex';
+    }, 750);
+  });
+
+  nextBtn.addEventListener('click', () => {
+    letterScreen.style.display = 'none';
+    finalScreen.style.display = 'flex';
+    finalScreen.style.flexDirection = 'column';
+    finalScreen.style.alignItems = 'center';
+
+    // confetti hearts burst
+    const colors = ['♡','❀','✿','♥'];
+    for(let i=0;i<18;i++){
+      const c = document.createElement('span');
+      c.className = 'confetti-heart';
+      c.textContent = colors[Math.floor(Math.random()*colors.length)];
+      c.style.left = '50%';
+      c.style.top = '10px';
+      c.style.color = i % 2 === 0 ? '#C97B84' : '#D8A857';
+      const dx = (Math.random()-0.5)*260;
+      const dy = -(Math.random()*180+40);
+      const rot = (Math.random()-0.5)*180;
+      c.style.setProperty('--dx', dx+'px');
+      c.style.setProperty('--dy', dy+'px');
+      c.style.setProperty('--rot', rot+'deg');
+      c.style.animationDelay = (Math.random()*0.3)+'s';
+      finalScreen.appendChild(c);
+    }
+  });
+</script>
+
+</body>
+</html>
